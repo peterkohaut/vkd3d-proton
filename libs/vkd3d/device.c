@@ -10856,6 +10856,27 @@ static void d3d12_device_caps_init_shader_model(struct d3d12_device *device)
             INFO("Enabling support for SM 6.8.\n");
             device->d3d12_caps.max_shader_model = D3D_SHADER_MODEL_6_8;
         }
+
+        /* SM 6.9 adds:
+         * - Long Vector
+         * - 16 bit float Specials
+         * - 16-bit and 64-bit shader op and wave ops are now required features
+         * - Exposure of the following in DXR 1.2:
+         *   - Opacity Micromaps
+         *   - Shader Execution Reordering
+         *
+         * Ray-tracing devices exposing SM 6.9 must also support the HitObject methods. */
+        if (device->d3d12_caps.max_shader_model == D3D_SHADER_MODEL_6_8 &&
+                device->device_info.features2.features.shaderInt64 &&
+                device->device_info.shader_long_vector_features.longVector &&
+                d3d12_device_supports_16bit_shader_ops(device) &&
+                (!(device->device_info.ray_tracing_pipeline_features.rayTracingPipeline &&
+                        device->device_info.acceleration_structure_features.accelerationStructure) ||
+                        device->device_info.ray_tracing_invocation_reorder_features.rayTracingInvocationReorder))
+        {
+            INFO("Enabling support for SM 6.9.\n");
+            device->d3d12_caps.max_shader_model = D3D_SHADER_MODEL_6_9;
+        }
     }
     else
     {
