@@ -139,6 +139,7 @@ static const struct vkd3d_optional_extension_info optional_device_extensions[] =
     VK_EXTENSION(EXT_ZERO_INITIALIZE_DEVICE_MEMORY, EXT_zero_initialize_device_memory),
     VK_EXTENSION(EXT_SHADER_FLOAT8, EXT_shader_float8),
     VK_EXTENSION_COND(EXT_DESCRIPTOR_HEAP, EXT_descriptor_heap, VKD3D_CONFIG_FLAG_STATIC(DESCRIPTOR_HEAP)),
+    VK_EXTENSION_COND(EXT_RAY_TRACING_INVOCATION_REORDER, EXT_ray_tracing_invocation_reorder_mode, VKD3D_CONFIG_FLAG_STATIC(DXR_1_2)),
     /* AMD extensions */
     VK_EXTENSION(AMD_BUFFER_MARKER, AMD_buffer_marker),
     VK_EXTENSION(AMD_DEVICE_COHERENT_MEMORY, AMD_device_coherent_memory),
@@ -2656,6 +2657,15 @@ static void vkd3d_physical_device_info_init(struct vkd3d_physical_device_info *i
         vk_prepend_struct(&info->features2, &info->dynamic_rendering_local_read_features);
     }
 
+    if (vulkan_info->EXT_ray_tracing_invocation_reorder_mode)
+    {
+        info->ray_tracing_invocation_reorder_features.sType =
+                VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_INVOCATION_REORDER_FEATURES_EXT;
+        info->ray_tracing_invocation_reorder_properties.sType =
+                VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_INVOCATION_REORDER_PROPERTIES_EXT;
+        vk_prepend_struct(&info->features2, &info->ray_tracing_invocation_reorder_features);
+        vk_prepend_struct(&info->properties2, &info->ray_tracing_invocation_reorder_properties);
+    }
     VK_CALL(vkGetPhysicalDeviceFeatures2(device->vk_physical_device, &info->features2));
     VK_CALL(vkGetPhysicalDeviceProperties2(device->vk_physical_device, &info->properties2));
 
@@ -9984,7 +9994,9 @@ static D3D12_RAYTRACING_TIER d3d12_device_determine_ray_tracing_tier(struct d3d1
         }
     }
 
-    if (tier == D3D12_RAYTRACING_TIER_1_1 && info->supports_opacity_micromap)
+    if (tier == D3D12_RAYTRACING_TIER_1_1 &&
+            info->supports_opacity_micromap &&
+            info->ray_tracing_invocation_reorder_features.rayTracingInvocationReorder)
     {
         INFO("DXR 1.2 support enabled.\n");
         tier = D3D12_RAYTRACING_TIER_1_2;
@@ -10542,7 +10554,11 @@ static void d3d12_device_caps_init_feature_options22(struct d3d12_device *device
     options22->CreateByteOffsetViewsSupported =
         d3d12_device_use_descriptor_heap(device) || d3d12_device_uses_descriptor_buffers(device);
 
-    options22->ShaderExecutionReorderingActuallyReorders = FALSE; /* TODO: Forward SER property. */
+    /* HitObject support is available even when reorder operations are implemented as no-ops. */
+    options22->ShaderExecutionReorderingActuallyReorders =
+            device->device_info.ray_tracing_invocation_reorder_features.rayTracingInvocationReorder &&
+            device->device_info.ray_tracing_invocation_reorder_properties.rayTracingInvocationReorderReorderingHint ==
+                    VK_RAY_TRACING_INVOCATION_REORDER_MODE_REORDER_EXT;
     options22->Max1DDispatchSize = device->device_info.properties2.properties.limits.maxComputeWorkGroupCount[0];
     options22->Max1DDispatchMeshSize = device->device_info.mesh_shader_properties.maxMeshWorkGroupCount[0];
 }
