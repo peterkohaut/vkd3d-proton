@@ -198,6 +198,7 @@ struct vkd3d_vulkan_info
     bool EXT_present_timing;
     bool EXT_descriptor_heap;
     bool EXT_ray_tracing_invocation_reorder_mode;
+    bool EXT_shader_long_vector;
     /* AMD device extensions */
     bool AMD_buffer_marker;
     bool AMD_device_coherent_memory;
@@ -5376,6 +5377,7 @@ struct vkd3d_physical_device_info
     VkPhysicalDeviceShaderFloatControls2FeaturesKHR float_controls2_features;
     VkPhysicalDeviceDynamicRenderingLocalReadFeaturesKHR dynamic_rendering_local_read_features;
     VkPhysicalDeviceRayTracingInvocationReorderFeaturesEXT ray_tracing_invocation_reorder_features;
+    VkPhysicalDeviceShaderLongVectorFeaturesEXT shader_long_vector_features;
 
     VkPhysicalDeviceFeatures2 features2;
 
